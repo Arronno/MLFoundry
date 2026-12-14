@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# MLFoundry local datasets, model artifacts and MLflow stores
+/data/*
+!/data/README.md
+/models/
+/mlruns/
+/mlartifacts/
+/mlflow.db*

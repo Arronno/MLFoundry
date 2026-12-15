@@ -1,0 +1,41 @@
+# IBM Telco Customer Churn dataset
+
+Run these commands from the repository root in Codespaces. Keep the [original IBM Telco CSV](https://github.com/IBM/telco-customer-churn-on-icp4d/blob/master/data/Telco-Customer-Churn.csv) unchanged. Git ignores local datasets.
+
+## Download and checksum verification
+
+```bash
+uv sync --locked
+mkdir -p data
+curl -fsSL https://raw.githubusercontent.com/IBM/telco-customer-churn-on-icp4d/master/data/Telco-Customer-Churn.csv -o data/telco.csv
+echo '16320c9c1ec72448db59aa0a26a0b95401046bef5d02fd3aeb906448e3055e91  data/telco.csv' | sha256sum -c -
+```
+
+If the checksum changes, investigate the source revision before comparing results.
+
+## Data profile
+
+The verified CSV contains 7,043 rows and 21 columns, with one row per customer ID. The target column, `Churn`, contains 1,869 `Yes` values (26.54%) and 5,174 `No` values (73.46%).
+
+### Data quality
+
+Pandas infers 18 string columns, two integers (`SeniorCitizen` and `tenure`) and one float (`MonthlyCharges`). It reports no null values with the default CSV settings.
+
+`TotalCharges` loads as text because 11 entries contain only whitespace. All 11 customers have zero tenure. Check for these entries explicitly before numeric conversion.
+
+```python
+import pandas as pd
+
+df = pd.read_csv("data/telco.csv")
+blank_charges = df["TotalCharges"].str.strip().eq("")
+print(df.loc[blank_charges, "tenure"].value_counts())
+```
+
+## Verify local tracking
+
+```bash
+uv run scripts/check_tracking.py
+uv run mlflow ui --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5000
+```
+
+Open port 5000 privately in Codespaces and select **MLFoundry → dataset-check**. Check the row and column counts and the file checksum. Each invocation creates a new run. The local database is ignored by Git. Stop the UI with Ctrl+C.

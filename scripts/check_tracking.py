@@ -14,6 +14,7 @@ def main():
     mlflow.set_tracking_uri("sqlite:///mlflow.db")
     mlflow.set_experiment("MLFoundry")
     with mlflow.start_run(run_name="dataset-check") as run:
+        # Hash the original CSV so runs can detect changes even when row counts match
         mlflow.log_param("dataset_sha256", sha256(path.read_bytes()).hexdigest())
         mlflow.log_metric("rows", len(customers))
         mlflow.log_metric("columns", len(customers.columns))

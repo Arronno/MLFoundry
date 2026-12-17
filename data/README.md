@@ -39,3 +39,15 @@ uv run mlflow ui --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port
 ```
 
 Open port 5000 privately in Codespaces and select **MLFoundry → dataset-check**. Check the row and column counts and the file checksum. Each invocation creates a new run. The local database is ignored by Git. Stop the UI with Ctrl+C.
+
+## Local Bronze ingestion
+
+Run the ingestion command from the project root. The script selects Java 21 from SDKMAN when Codespaces uses its default Java path. This selection applies only to the ingestion process. If Java 21 is installed elsewhere, set `JAVA_HOME` to its installation directory.
+
+```bash
+uv run --locked --group spark scripts/bronze.py
+```
+
+The first run downloads Spark and the Delta Lake libraries. The script reads all 21 CSV fields as strings and adds `_source_file` and `_ingested_at` (UTC). It preserves whitespace in `TotalCharges` for cleaning in Silver.
+
+The Delta table at `data/delta/bronze` holds the latest complete snapshot. Each successful write creates a new version. With the verified CSV, the row count should remain 7,043 across runs. Git ignores the local table and its transaction log.

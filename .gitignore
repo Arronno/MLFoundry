@@ -78,6 +78,7 @@ target/
 
 # Jupyter Notebook
 .ipynb_checkpoints
+/scripts/explore.ipynb
 
 # IPython
 profile_default/

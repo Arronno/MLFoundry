@@ -51,3 +51,19 @@ uv run --locked --group spark scripts/bronze.py
 The first run downloads Spark and the Delta Lake libraries. The script reads all 21 CSV fields as strings and adds `_source_file` and `_ingested_at` (UTC). It preserves whitespace in `TotalCharges` for cleaning in Silver.
 
 The Delta table at `data/delta/bronze` holds the latest complete snapshot. Each successful write creates a new version. With the verified CSV, the row count should remain 7,043 across runs. Git ignores the local table and its transaction log.
+
+## Local Silver transformation
+
+After Bronze ingestion, run the following command from the project root.
+
+```bash
+uv run --locked --group spark scripts/silver.py
+```
+
+The script reads the latest Bronze snapshot, trims surrounding spaces from customer fields and retains the ingestion metadata. It converts `tenure` and `SeniorCitizen` to integers and both charge columns to `decimal(12,2)`.
+
+For customers with zero tenure, the pipeline assumes a missing or blank `TotalCharges` means zero accumulated charges. This affects 11 rows in the verified dataset. Bronze retains the original values.
+
+Silver collapses identical rows after conversion. Conflicting records for a customer ID stop the write. The script also rejects empty snapshots, missing or blank IDs, labels outside `Yes` and `No`, invalid senior flags, and missing, malformed or negative tenure or charges after cleaning.
+
+A successful run replaces the current snapshot at `data/delta/silver`. The verified dataset should yield 7,043 unique customers.

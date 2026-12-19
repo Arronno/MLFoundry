@@ -67,3 +67,24 @@ For customers with zero tenure, the pipeline assumes a missing or blank `TotalCh
 Silver collapses identical rows after conversion. Conflicting records for a customer ID stop the write. The script also rejects empty snapshots, missing or blank IDs, labels outside `Yes` and `No`, invalid senior flags, and missing, malformed or negative tenure or charges after cleaning.
 
 A successful run replaces the current snapshot at `data/delta/silver`. The verified dataset should yield 7,043 unique customers.
+
+## Local Gold feature table
+
+After Silver validation, publish the training snapshot from the project root.
+
+```bash
+uv run --locked --group spark scripts/gold.py
+```
+
+The script reads a specific Silver version and records it in the Gold Delta commit metadata. Each run replaces the current snapshot at `data/delta/gold`. Use the printed **Gold version** to identify the training snapshot in MLflow.
+
+| Fields | Gold type | Role |
+| --- | --- | --- |
+| 15 categorical predictors listed in [gold.py](../scripts/gold.py) | String | Customer, service, contract, and billing categories |
+| `SeniorCitizen`, `tenure` | Integer | Binary indicator and months of service |
+| `MonthlyCharges`, `TotalCharges` | Double | Numeric inputs for pandas and scikit-learn |
+| `Churn` | Integer | Target only. Retained customers map to 0 and churned customers to 1. |
+
+Gold excludes customer IDs and ingestion metadata. Different customers can share the same features, so Gold preserves repeated combinations. The verified snapshot contains 5,174 retained and 1,869 churned customers. Publication requires both classes and rejects unknown or missing labels.
+
+For training, separate `Churn` from the 19 predictors and create a stratified split. Fit encoders, scalers, and any imputers within the training folds to avoid leakage.

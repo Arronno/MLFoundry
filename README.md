@@ -4,7 +4,7 @@
 [![Experiment tracking](https://img.shields.io/badge/Experiment_tracking-Local-006D77?style=for-the-badge)](data/README.md#verify-local-tracking)
 [![Model registry](https://img.shields.io/badge/Model_registry-Planned-64748B?style=for-the-badge)](#technology-stack)
 
-MLFoundry is a customer churn prediction project built around **MLflow**. The local pipeline records the identity of the IBM Telco dataset and uses PySpark to write raw Bronze and validated Silver snapshots to Delta Lake.
+MLFoundry is a customer churn prediction project built around **MLflow**. The local pipeline records the identity of the IBM Telco dataset and uses PySpark to write raw Bronze, validated Silver, and ML-ready Gold snapshots to Delta Lake.
 
 ## MLflow tracking
 
@@ -40,4 +40,4 @@ The planned training workflow will compare logistic regression and XGBoost runs 
 
 ## Local setup
 
-See the [dataset and tracking guide](data/README.md) for environment setup, source verification, and Bronze and Silver ingestion commands.
+See the [dataset and tracking guide](data/README.md) for environment setup, source verification, and Bronze, Silver, and Gold pipeline commands.

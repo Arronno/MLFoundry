@@ -13,3 +13,7 @@ spark = [
     "delta-spark>=4.0,<4.1",
     "pyspark>=4.0,<4.1",
 ]
+training = [
+    "scikit-learn>=1.10.0",
+    "xgboost-cpu>=3.4.1",
+]

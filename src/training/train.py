@@ -2,6 +2,7 @@
 
 import argparse
 
+import mlflow
 from delta import DeltaTable
 from sklearn.compose import ColumnTransformer, make_column_selector
 from sklearn.linear_model import LogisticRegression
@@ -12,6 +13,7 @@ from xgboost import XGBClassifier
 
 from scripts.local_spark import create_spark
 from .evaluate import evaluate
+from .tracking import configure_tracking, log_evaluation, log_pipeline
 
 GOLD = "data/delta/gold"
 SEED = 42
@@ -52,36 +54,60 @@ def candidates():
         )
 
 
-def train(frame):
+def train(frame, version):
     X = frame.drop(columns="Churn")
     y = frame["Churn"]
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, stratify=y, random_state=SEED
     )
-    print(f"Training rows: {len(X_train)}, test rows: {len(X_test)}")
     folds = StratifiedKFold(n_splits=3, shuffle=True, random_state=SEED)
+    params = {
+        "gold_version": version, "seed": SEED, "folds": folds.n_splits,
+        "train_rows": len(X_train), "test_rows": len(X_test), "threshold": 0.5,
+    }
+    mlflow.log_params(params)
     results = []
     for name, classifier in candidates():
-        pipeline = build_pipeline(classifier)
-        probabilities = cross_val_predict(
-            pipeline, X_train, y_train, cv=folds, method="predict_proba"
-        )[:, 1]
-        metrics = evaluate(y_train, probabilities)
-        print("Out-of-fold", name, metrics)
-        results.append((metrics["roc_auc"], name, pipeline))
+        with mlflow.start_run(run_name=name, nested=True) as run:
+            mlflow.log_params(params)
+            mlflow.log_param("model_type", type(classifier).__name__)
+            mlflow.log_params(classifier.get_params())
+            pipeline = build_pipeline(classifier)
+            probabilities = cross_val_predict(
+                pipeline, X_train, y_train, cv=folds, method="predict_proba"
+            )[:, 1]
+            metrics = evaluate(y_train, probabilities)
+            log_evaluation("validation", metrics)
+            print("Out-of-fold", name, metrics)
 
-    # Select on training folds before evaluating the winner on the test set.
-    _, name, winner = max(results, key=lambda result: result[0])
-    winner.fit(X_train, y_train)
+            # Cross-validation fits clones. Fit the pipeline itself before saving it.
+            pipeline.fit(X_train, y_train)
+            model = log_pipeline(pipeline, X_train)
+            results.append((metrics["roc_auc"], name, run.info.run_id, model.model_uri))
+
+    score, name, run_id, uri = max(results, key=lambda result: result[0])
+    mlflow.set_tags({"selected_model": name, "selected_run_id": run_id, "model_uri": uri})
+    mlflow.log_metric("best_validation_roc_auc", score)
+
+    # Test the exact artifact saved by this run, including its fitted preprocessing.
+    winner = mlflow.sklearn.load_model(uri)
     metrics = evaluate(y_test, winner.predict_proba(X_test)[:, 1])
-    print("Held-out test", name, metrics)
     return winner, metrics
 
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--gold-version", type=int, help="Delta version (default: latest)")
+    parser.add_argument("--databricks-profile", help="Use this Databricks profile instead of SQLite")
     args = parser.parse_args()
+    configure_tracking(args.databricks_profile)
     data, version = load_gold(args.gold_version)
-    print(f"Gold version: {version}")
-    train(data)
+    with mlflow.start_run(run_name=f"training-gold-v{version}") as run:
+        winner, metrics = train(data, version)
+        log_evaluation("test", metrics)
+        print("Held-out test", winner.named_steps["classifier"].__class__.__name__, metrics)
+        print(f"MLflow run: {run.info.run_id}")
+
+
+if __name__ == "__main__":
+    main()

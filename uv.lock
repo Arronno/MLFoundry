@@ -1442,6 +1442,7 @@ spark = [
     { name = "pyspark" },
 ]
 training = [
+    { name = "databricks-sdk" },
     { name = "scikit-learn" },
     { name = "xgboost-cpu" },
 ]
@@ -1458,6 +1459,7 @@ spark = [
     { name = "pyspark", specifier = ">=4.0,<4.1" },
 ]
 training = [
+    { name = "databricks-sdk", specifier = ">=0.176.0" },
     { name = "scikit-learn", specifier = ">=1.10.0" },
     { name = "xgboost-cpu", specifier = ">=3.4.1" },
 ]

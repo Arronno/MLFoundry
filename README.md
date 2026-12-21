@@ -57,7 +57,25 @@ The workflow sorts the snapshot before a stratified 80/20 split with seed 42. Ea
 
 On 1,409 held-out customers, XGBoost with depth 3 achieved **0.8466 ROC-AUC**. At a 0.5 threshold, precision was 0.6380, recall was 0.5561 and F1 was 0.5943. It identified 208 of 374 churners and flagged 118 retained customers.
 
-Training currently prints metrics and confusion matrices to the terminal. MLflow logging for fitted pipelines and model registration are planned.
+### Compare runs in MLflow
+
+Open **MLFoundry** in the [tracking UI](#mlflow-tracking) and expand `training-gold-v0`. Select the four child runs and compare `validation_roc_auc`, `validation_precision`, `validation_recall`, and `validation_f1`. Each child records its model parameters, split settings, source Gold version, validation confusion matrix, and fitted preprocessing and classifier pipeline.
+
+The parent records the selected child run ID and model URI. It reloads that pipeline for held-out evaluation and logs the test metrics and confusion matrix. Model registration is a separate step. Only load trusted pipeline artifacts because they use cloudpickle.
+
+### Optional Databricks tracking
+
+Training and Delta reads stay in the Codespace. With a Databricks profile, the training command sends run metadata, metrics, confusion matrices, and fitted models to the workspace. The raw CSV and Delta tables stay local.
+
+Install the [Databricks CLI](https://docs.databricks.com/aws/en/dev-tools/cli/install) and authenticate with [interactive OAuth](https://docs.databricks.com/aws/en/dev-tools/cli/authentication). Substitute your workspace URL for the placeholder and complete the browser sign-in.
+
+```bash
+databricks auth login --host https://YOUR-WORKSPACE-HOST --profile mlfoundry
+databricks current-user me --profile mlfoundry
+uv run --locked --group spark --group training python -m src.training.train --gold-version 0 --databricks-profile mlfoundry
+```
+
+Look for the **MLFoundry** experiment under your user folder in Databricks. Omit `--databricks-profile` to log to local SQLite. Keep credentials outside the repository.
 
 ## Local setup
 

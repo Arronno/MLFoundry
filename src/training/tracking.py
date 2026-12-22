@@ -1,5 +1,6 @@
 """MLflow tracking for local and Databricks training runs."""
 
+import os
 from importlib.metadata import version
 
 import mlflow
@@ -7,16 +8,23 @@ import mlflow.sklearn
 from mlflow.models import infer_signature
 
 
-def configure_tracking(profile):
-    if profile:
-        mlflow.set_tracking_uri(f"databricks://{profile}")
-        from databricks.sdk import WorkspaceClient
-
-        user = WorkspaceClient(profile=profile).current_user.me().user_name
-        mlflow.set_experiment(f"/Users/{user}/MLFoundry")
-    else:
+def configure_tracking(profile=None, *, databricks=False):
+    if not (profile or databricks):
         mlflow.set_tracking_uri("sqlite:///mlflow.db")
         mlflow.set_experiment("MLFoundry")
+        return
+
+    from databricks.sdk import WorkspaceClient
+
+    if databricks:
+        missing = [key for key in ("DATABRICKS_HOST", "DATABRICKS_TOKEN") if not os.getenv(key)]
+        if missing:
+            raise ValueError(f"Missing Codespaces secrets: {', '.join(missing)}")
+
+    # The SDK and MLflow read the same credentials without embedding them in a URI.
+    mlflow.set_tracking_uri(f"databricks://{profile}" if profile else "databricks")
+    user = WorkspaceClient(profile=profile).current_user.me().user_name
+    mlflow.set_experiment(f"/Users/{user}/MLFoundry")
 
 
 def log_evaluation(split, metrics):

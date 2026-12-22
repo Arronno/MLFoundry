@@ -98,9 +98,11 @@ def train(frame, version):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--gold-version", type=int, help="Delta version (default: latest)")
-    parser.add_argument("--databricks-profile", help="Use this Databricks profile instead of SQLite")
+    tracking = parser.add_mutually_exclusive_group()
+    tracking.add_argument("--databricks", action="store_true", help="Use Databricks environment credentials")
+    tracking.add_argument("--databricks-profile", help="Use a named Databricks CLI profile")
     args = parser.parse_args()
-    configure_tracking(args.databricks_profile)
+    configure_tracking(args.databricks_profile, databricks=args.databricks)
     data, version = load_gold(args.gold_version)
     with mlflow.start_run(run_name=f"training-gold-v{version}") as run:
         winner, metrics = train(data, version)

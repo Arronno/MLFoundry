@@ -65,9 +65,15 @@ The parent records the selected child run ID and model URI. It reloads that pipe
 
 ### Optional Databricks tracking
 
-Training and Delta reads stay in the Codespace. With a Databricks profile, the training command sends run metadata, metrics, confusion matrices, and fitted models to the workspace. The raw CSV and Delta tables stay local.
+Training and Delta reads stay in the Codespace. With remote tracking enabled, the training command sends run metadata, metrics, confusion matrices, and fitted models to the workspace. The raw CSV and Delta tables stay local.
 
-Install the [Databricks CLI](https://docs.databricks.com/aws/en/dev-tools/cli/install) and authenticate with [interactive OAuth](https://docs.databricks.com/aws/en/dev-tools/cli/authentication). Substitute your workspace URL for the placeholder and complete the browser sign-in.
+For token authentication, add `DATABRICKS_HOST` (workspace origin including HTTPS) and `DATABRICKS_TOKEN` (personal access token) as [Codespaces secrets](https://github.com/settings/codespaces) scoped to this repository. Stop and restart the Codespace to load them. Use the following command to log a new training run to Databricks.
+
+```bash
+uv run --locked --group spark --group training python -m src.training.train --gold-version 0 --databricks
+```
+
+Alternatively, use a named profile. Install the [Databricks CLI](https://docs.databricks.com/aws/en/dev-tools/cli/install) and authenticate with [interactive OAuth](https://docs.databricks.com/aws/en/dev-tools/cli/authentication). Substitute your workspace URL for the placeholder and complete the browser sign-in.
 
 ```bash
 databricks auth login --host https://YOUR-WORKSPACE-HOST --profile mlfoundry
@@ -75,7 +81,7 @@ databricks current-user me --profile mlfoundry
 uv run --locked --group spark --group training python -m src.training.train --gold-version 0 --databricks-profile mlfoundry
 ```
 
-Look for the **MLFoundry** experiment under your user folder in Databricks. Omit `--databricks-profile` to log to local SQLite. Keep credentials outside the repository.
+Look for the **MLFoundry** experiment under your user folder in Databricks. Omit both Databricks options to log to local SQLite. Keep credentials outside the repository.
 
 ## Local setup
 

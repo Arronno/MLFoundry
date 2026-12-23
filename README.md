@@ -2,7 +2,7 @@
 
 [![MLflow 3.18.1](https://img.shields.io/badge/MLflow-3.18.1-0194E2?style=for-the-badge&logo=mlflow&logoColor=white)](#mlflow-tracking)
 [![Experiment tracking](https://img.shields.io/badge/Experiment_tracking-Local-006D77?style=for-the-badge)](data/README.md#verify-local-tracking)
-[![Model registry](https://img.shields.io/badge/Model_registry-Planned-64748B?style=for-the-badge)](#technology-stack)
+[![Model registry](https://img.shields.io/badge/Model_registry-Local-006D77?style=for-the-badge)](#model-registry)
 
 MLFoundry is a customer churn prediction project built around **MLflow**. The local pipeline records the identity of the IBM Telco dataset and uses PySpark to write raw Bronze, validated Silver, and ML-ready Gold snapshots to Delta Lake.
 
@@ -24,6 +24,7 @@ Open port 5000 in Codespaces to inspect the run. The tracking database stays loc
 | Component | In use |
 | --- | --- |
 | Experiment tracking | ![MLflow](https://img.shields.io/badge/MLflow-0194E2?logo=mlflow&logoColor=white) ![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white) |
+| Model management | ![MLflow Model Registry](https://img.shields.io/badge/MLflow-Model_Registry-0194E2?logo=mlflow&logoColor=white) |
 | Data processing | ![pandas](https://img.shields.io/badge/pandas-150458?logo=pandas&logoColor=white) ![PySpark](https://img.shields.io/badge/PySpark-E25A1C?logo=apachespark&logoColor=white) ![Delta Lake](https://img.shields.io/badge/Delta_Lake-007A87) |
 | Training | ![scikit-learn](https://img.shields.io/badge/scikit--learn-166388?logo=scikitlearn&logoColor=white) ![XGBoost](https://img.shields.io/badge/XGBoost-356B45) |
 | Runtime and packaging | ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white) ![Java 21](https://img.shields.io/badge/Java-21-425466?logo=openjdk&logoColor=white) ![uv](https://img.shields.io/badge/uv-261230?logo=uv&logoColor=DE5FE9) |
@@ -31,7 +32,6 @@ Open port 5000 in Codespaces to inspect the run. The tracking database stays loc
 
 | Component | Planned |
 | --- | --- |
-| Model management | ![MLflow Model Registry](https://img.shields.io/badge/MLflow-Model_Registry-0194E2?logo=mlflow&logoColor=white) |
 | Cloud data platform | ![Databricks Free Edition](https://img.shields.io/badge/Databricks-Free_Edition-FF3621?logo=databricks&logoColor=white) |
 | Prediction API | ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white) ![Pydantic](https://img.shields.io/badge/Pydantic-E92063?logo=pydantic&logoColor=white) |
 | Packaging and CI | ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?logo=githubactions&logoColor=white) |
@@ -82,6 +82,34 @@ uv run --locked --group spark --group training python -m src.training.train --go
 ```
 
 Look for the **MLFoundry** experiment under your user folder in Databricks. Omit both Databricks options to log to local SQLite. Keep credentials outside the repository.
+
+## Model registry
+
+Run from the project root after training. Use the **parent** run ID printed by the training command, from the same tracking store as the registry. Only register runs you trust.
+
+```bash
+uv run --locked --group training python -m src.training.register --run-id YOUR_LOCAL_PARENT_RUN_ID
+```
+
+The command registers the selected pipeline as `mlfoundry_churn` in local SQLite. It compares both class probabilities against the original pipeline on the local Telco CSV before pointing `champion` to the verified version. This checks serialization fidelity. The held-out test metrics remain the measure of model performance.
+
+- Open **Models → mlfoundry_churn** in the local MLflow UI to inspect versions and the champion alias.
+- Each export under `models/mlfoundry_churn/<version>/` includes the pipeline and `metadata.json` with the source runs, Gold version, decision threshold and evaluation metrics. Keep the full directory together for offline inference.
+- Repeating the command for the same parent reuses its version and reassigns the alias. Running it for an older parent can roll back the champion.
+
+### Optional Unity Catalog registration
+
+Use the Databricks training **parent** run ID and a writable catalog and schema. Check [Unity Catalog model permissions](https://docs.databricks.com/aws/en/machine-learning/manage-model-lifecycle/) first. Both options assign the champion alias.
+
+**Databricks notebook** — Import [register_model.py](notebooks/register_model.py) as a source notebook in the training workspace. Use a Python environment with MLflow 3. Run the first cell, fill in the parent run ID and target namespace widgets, then run the remaining cells. The notebook uses your workspace identity and verifies that the registered pipeline file matches the tracked artifact before promotion. This route does not export a copy to Codespaces.
+
+**Codespaces CLI** — For registration and offline export, use a scoped token with `mlflow`, `unity-catalog`, and `files`. The script uses the Databricks SDK for artifact transfers. Add `--check-only` to inspect the run and version states without creating a version. This checks registry metadata only. An existing READY version from the selected run can be reused. After changing a Codespaces secret, stop and restart the Codespace. An interrupted upload can leave an unfinished version. Check the registry before retrying.
+
+```bash
+uv run --locked --group training python -m src.training.register --run-id YOUR_REMOTE_PARENT_RUN_ID --unity-catalog CATALOG.SCHEMA
+```
+
+Remote exports use `models/<catalog>.<schema>.mlfoundry_churn/<version>/`. Local and remote registries maintain independent versions.
 
 ## Local setup
 

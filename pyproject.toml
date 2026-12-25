@@ -9,6 +9,13 @@ dependencies = [
 ]
 
 [dependency-groups]
+serving = [
+    "fastapi>=0.168.0",
+    "pydantic>=2.14.4",
+    "scikit-learn>=1.10.0",
+    "uvicorn>=0.56.0",
+    "xgboost-cpu>=3.4.1",
+]
 spark = [
     "delta-spark>=4.0,<4.1",
     "pyspark>=4.0,<4.1",

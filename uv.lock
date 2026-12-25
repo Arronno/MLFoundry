@@ -1437,6 +1437,13 @@ dependencies = [
 ]
 
 [package.dev-dependencies]
+serving = [
+    { name = "fastapi" },
+    { name = "pydantic" },
+    { name = "scikit-learn" },
+    { name = "uvicorn" },
+    { name = "xgboost-cpu" },
+]
 spark = [
     { name = "delta-spark" },
     { name = "pyspark" },
@@ -1454,6 +1461,13 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
+serving = [
+    { name = "fastapi", specifier = ">=0.168.0" },
+    { name = "pydantic", specifier = ">=2.14.4" },
+    { name = "scikit-learn", specifier = ">=1.10.0" },
+    { name = "uvicorn", specifier = ">=0.56.0" },
+    { name = "xgboost-cpu", specifier = ">=3.4.1" },
+]
 spark = [
     { name = "delta-spark", specifier = ">=4.0,<4.1" },
     { name = "pyspark", specifier = ">=4.0,<4.1" },

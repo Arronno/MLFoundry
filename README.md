@@ -27,13 +27,13 @@ Open port 5000 in Codespaces to inspect the run. The tracking database stays loc
 | Model management | ![MLflow Model Registry](https://img.shields.io/badge/MLflow-Model_Registry-0194E2?logo=mlflow&logoColor=white) |
 | Data processing | ![pandas](https://img.shields.io/badge/pandas-150458?logo=pandas&logoColor=white) ![PySpark](https://img.shields.io/badge/PySpark-E25A1C?logo=apachespark&logoColor=white) ![Delta Lake](https://img.shields.io/badge/Delta_Lake-007A87) |
 | Training | ![scikit-learn](https://img.shields.io/badge/scikit--learn-166388?logo=scikitlearn&logoColor=white) ![XGBoost](https://img.shields.io/badge/XGBoost-356B45) |
+| Prediction API | ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white) ![Pydantic](https://img.shields.io/badge/Pydantic-E92063?logo=pydantic&logoColor=white) |
 | Runtime and packaging | ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white) ![Java 21](https://img.shields.io/badge/Java-21-425466?logo=openjdk&logoColor=white) ![uv](https://img.shields.io/badge/uv-261230?logo=uv&logoColor=DE5FE9) |
 | Version control | ![Git](https://img.shields.io/badge/Git-F05032?logo=git&logoColor=white) |
 
 | Component | Planned |
 | --- | --- |
 | Cloud data platform | ![Databricks Free Edition](https://img.shields.io/badge/Databricks-Free_Edition-FF3621?logo=databricks&logoColor=white) |
-| Prediction API | ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white) ![Pydantic](https://img.shields.io/badge/Pydantic-E92063?logo=pydantic&logoColor=white) |
 | Packaging and CI | ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?logo=githubactions&logoColor=white) |
 
 ## Model training
@@ -110,6 +110,33 @@ uv run --locked --group training python -m src.training.register --run-id YOUR_R
 ```
 
 Remote exports use `models/<catalog>.<schema>.mlfoundry_churn/<version>/`. Local and remote registries maintain independent versions.
+
+## Prediction API
+
+FastAPI loads the exported MLflow pipeline once at startup. The default export is `models/workspace.default.mlfoundry_churn/4`. To use another trusted export, set `MODEL_DIR` to the directory containing its `metadata.json` and restart the service. A new checkout needs an [exported model](#model-registry) because Git excludes model artifacts.
+
+```bash
+uv run --locked --group serving uvicorn src.serving.main:app --host 127.0.0.1 --port 8000
+```
+
+Open port 8000 privately in Codespaces and visit `/docs` for Swagger UI. From a second terminal, check readiness and submit the [sample customer](examples/customer.json).
+
+```bash
+curl http://127.0.0.1:8000/health
+curl --json @examples/customer.json http://127.0.0.1:8000/predict
+```
+
+Example response from version 4
+
+```json
+{
+  "churn_probability": 0.6981716752052307,
+  "churn_prediction": true,
+  "model_version": "4"
+}
+```
+
+Send the 19 Gold predictors without customer ID or target. Missing fields, unsupported categories, extra fields and negative charges return HTTP 422. The prediction uses the threshold saved with the model. Inference runs locally without Spark or Databricks credentials.
 
 ## Local setup
 

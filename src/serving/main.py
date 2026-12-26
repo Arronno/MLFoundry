@@ -36,6 +36,8 @@ async def lifespan(app: FastAPI):
         raise ValueError("Expected classes 0 (retained) and 1 (churned).")
     app.state.pipeline = pipeline
     app.state.metadata = metadata
+    # FastAPI serves requests while this function is paused at yield.
+    # Execution resumes here at shutdown, when any cleanup would run.
     yield
 
 

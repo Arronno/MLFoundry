@@ -30,10 +30,7 @@ Open port 5000 in Codespaces to inspect the run. The tracking database stays loc
 | Prediction API | ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white) ![Pydantic](https://img.shields.io/badge/Pydantic-E92063?logo=pydantic&logoColor=white) |
 | Runtime and packaging | ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white) ![Java 21](https://img.shields.io/badge/Java-21-425466?logo=openjdk&logoColor=white) ![uv](https://img.shields.io/badge/uv-261230?logo=uv&logoColor=DE5FE9) |
 | Version control | ![Git](https://img.shields.io/badge/Git-F05032?logo=git&logoColor=white) |
-
-| Component | Planned |
-| --- | --- |
-| Cloud data platform | ![Databricks Free Edition](https://img.shields.io/badge/Databricks-Free_Edition-FF3621?logo=databricks&logoColor=white) |
+| Experiment tracking and registry host | ![Databricks Free Edition](https://img.shields.io/badge/Databricks-Free_Edition-FF3621?logo=databricks&logoColor=white) |
 | Packaging and CI | ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?logo=githubactions&logoColor=white) |
 
 ## Model training
@@ -137,6 +134,24 @@ Example response from version 4
 ```
 
 Send the 19 Gold predictors without customer ID or target. Missing fields, unsupported categories, extra fields and negative charges return HTTP 422. The prediction uses the threshold saved with the model. Inference runs locally without Spark or Databricks credentials.
+
+## Docker
+
+Build the API image from the repository root. Docker installs the locked serving dependencies and copies the API code. Model exports, datasets and credentials stay outside the image.
+
+```bash
+docker build -t mlfoundry-api:local .
+export MODEL_DIR="$PWD/models/workspace.default.mlfoundry_churn/4"
+docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  --mount "type=bind,source=$MODEL_DIR,target=/model,readonly" \
+  -p 127.0.0.1:8000:8000 mlfoundry-api:local
+```
+
+Set `MODEL_DIR` to your trusted export directory if its version differs. The container uses your user ID to read owner-only exports. Run the [prediction requests](#prediction-api) from another terminal. Stop the container with Ctrl+C.
+
+## Continuous integration
+
+[GitHub Actions](.github/workflows/ci.yml) checks Python syntax, builds the image using the lockfile, and validates the API routes and example request on pushes and pull requests. CI runs without a trained model or Databricks credentials. Use the local Docker commands above to check inference with a real export.
 
 ## Local setup
 

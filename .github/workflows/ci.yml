@@ -1,0 +1,30 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  serving:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Python syntax
+        run: python3 -m compileall -q scripts src notebooks
+
+      - name: Build API with locked dependencies
+        run: docker build -t mlfoundry-api:ci .
+
+      - name: Validate the API and sample request without a model
+        run: |
+          docker run --rm -i mlfoundry-api:ci python -c '
+          import sys
+          from src.serving.main import app
+          from src.serving.schemas import Customer
+
+          Customer.model_validate_json(sys.stdin.read())
+          assert {"/health", "/predict"} <= app.openapi()["paths"].keys()
+          ' < examples/customer.json

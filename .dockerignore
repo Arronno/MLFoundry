@@ -1,0 +1,5 @@
+# Allow only serving code and dependency metadata into the build context.
+**
+!pyproject.toml
+!uv.lock
+!src/serving/*.py

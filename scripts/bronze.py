@@ -3,9 +3,9 @@
 from pathlib import Path
 
 from delta import DeltaTable
-from pyspark.sql import functions as F
 
 from local_spark import create_spark
+from medallion import read_bronze
 
 SOURCE = Path("data/telco.csv")
 BRONZE = "data/delta/bronze"
@@ -14,11 +14,7 @@ BRONZE = "data/delta/bronze"
 def main():
     spark = create_spark("Bronze")
     try:
-        # Preserve source text, including whitespace in TotalCharges, until Silver.
-        raw = spark.read.csv(str(SOURCE), header=True, inferSchema=False, mode="FAILFAST")
-        bronze = raw.withColumn("_source_file", F.lit(SOURCE.name)).withColumn(
-            "_ingested_at", F.current_timestamp()
-        )
+        bronze = read_bronze(spark, str(SOURCE))
 
         # Each file is a full snapshot. Appending would duplicate customers on reruns.
         bronze.write.format("delta").mode("overwrite").save(BRONZE)

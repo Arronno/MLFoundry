@@ -40,6 +40,35 @@ uv run mlflow ui --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port
 
 Open port 5000 privately in Codespaces and select **MLFoundry → dataset-check**. Check the row and column counts and the file checksum. Each invocation creates a new run. The local database is ignored by Git. Stop the UI with Ctrl+C.
 
+## Databricks managed tables
+
+The [standalone PySpark notebook](../scripts/medallion.py) uses the Spark session provided by Databricks. Use a serverless Python environment with PySpark 4 or later. Run one ingestion at a time. Each execution replaces the current snapshots in the three named tables and retains Delta history.
+
+1. For a fresh workspace, create the schema and managed volume below in a SQL cell. In Catalog Explorer, upload the verified `data/telco.csv` to `/Volumes/workspace/mlfoundry/raw/telco.csv`. Skip this step if the verified file already exists.
+2. In Workspace, import `scripts/medallion.py` as a Python source notebook. Select serverless compute and **Run all**. No repository checkout, API token, or local Spark setup is required inside the notebook.
+3. Inspect the printed Delta versions and verify the counts in Catalog Explorer or a SQL cell. Each downstream write records the source table and version in its Delta commit metadata.
+
+```sql
+CREATE SCHEMA IF NOT EXISTS workspace.mlfoundry;
+CREATE VOLUME IF NOT EXISTS workspace.mlfoundry.raw;
+```
+
+| Managed Delta table | Rows | Columns |
+| --- | ---: | ---: |
+| `workspace.mlfoundry.telco_bronze` | 7,043 | 23 |
+| `workspace.mlfoundry.telco_silver` | 7,043 | 23 |
+| `workspace.mlfoundry.telco_gold` | 7,043 | 20 |
+
+```sql
+SELECT Churn, count(*) AS customers
+FROM workspace.mlfoundry.telco_gold
+GROUP BY Churn ORDER BY Churn;
+
+DESCRIBE HISTORY workspace.mlfoundry.telco_gold LIMIT 1;
+```
+
+The notebook checks the row and class counts for this IBM snapshot. Review these expectations before using a different dataset. Local and Unity Catalog Delta versions are independent.
+
 ## Local Bronze ingestion
 
 Run the ingestion command from the project root. The script selects Java 21 from SDKMAN when Codespaces uses its default Java path. This selection applies only to the ingestion process. If Java 21 is installed elsewhere, set `JAVA_HOME` to its installation directory.
@@ -80,7 +109,7 @@ The script reads a specific Silver version and records it in the Gold Delta comm
 
 | Fields | Gold type | Role |
 | --- | --- | --- |
-| 15 categorical predictors listed in [gold.py](../scripts/gold.py) | String | Customer, service, contract, and billing categories |
+| 15 categorical predictors listed in [medallion.py](../scripts/medallion.py) | String | Customer, service, contract, and billing categories |
 | `SeniorCitizen`, `tenure` | Integer | Binary indicator and months of service |
 | `MonthlyCharges`, `TotalCharges` | Double | Numeric inputs for pandas and scikit-learn |
 | `Churn` | Integer | Target only. Retained customers map to 0 and churned customers to 1. |

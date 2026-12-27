@@ -1,10 +1,14 @@
 # MLFoundry
 
 [![MLflow 3.18.1](https://img.shields.io/badge/MLflow-3.18.1-0194E2?style=for-the-badge&logo=mlflow&logoColor=white)](#mlflow-tracking)
-[![Experiment tracking](https://img.shields.io/badge/Experiment_tracking-Local-006D77?style=for-the-badge)](data/README.md#verify-local-tracking)
-[![Model registry](https://img.shields.io/badge/Model_registry-Local-006D77?style=for-the-badge)](#model-registry)
+[![Experiment tracking](https://img.shields.io/badge/Experiment_tracking-Databricks-006D77?style=for-the-badge)](data/README.md#verify-local-tracking)
+[![Model registry](https://img.shields.io/badge/Model_registry-Unity_Catalog-006D77?style=for-the-badge)](#model-registry)
 
 MLFoundry is a customer churn prediction project built around **MLflow**. The local pipeline records the identity of the IBM Telco dataset and uses PySpark to write raw Bronze, validated Silver, and ML-ready Gold snapshots to Delta Lake.
+
+## Data pipeline
+
+The [Databricks source notebook](scripts/medallion.py) publishes managed Bronze, Silver, and Gold tables in Unity Catalog. The [data guide](data/README.md#databricks-managed-tables) covers source upload, notebook execution, and validation. The local Spark commands reuse the same transformations. Training currently reads local Gold, even when MLflow logs to Databricks.
 
 ## MLflow tracking
 

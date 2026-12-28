@@ -35,7 +35,7 @@ print(df.loc[blank_charges, "tenure"].value_counts())
 
 ```bash
 uv run scripts/check_tracking.py
-uv run mlflow ui --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5000
+.venv/bin/mlflow ui --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5000
 ```
 
 Open port 5000 privately in Codespaces and select **MLFoundry → dataset-check**. Check the row and column counts and the file checksum. Each invocation creates a new run. The local database is ignored by Git. Stop the UI with Ctrl+C.
